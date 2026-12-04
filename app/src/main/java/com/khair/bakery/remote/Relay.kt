@@ -14,9 +14,9 @@ class RevokedException : Exception("revoked")
 object Relay {
     const val API = "https://lockable-bridge-api.lovable.app/api/public/anything"
 
-    private suspend fun call(code: String, query: String, body: JSONObject?): JSONObject =
+    private suspend fun call(api: String, code: String, query: String, body: JSONObject?): JSONObject =
         withContext(Dispatchers.IO) {
-            val c = URL(API + query).openConnection() as HttpURLConnection
+            val c = URL(api + query).openConnection() as HttpURLConnection
             try {
                 c.connectTimeout = 10000
                 c.readTimeout = 15000
@@ -37,10 +37,10 @@ object Relay {
             }
         }
 
-    suspend fun fetch(code: String, after: String): JSONObject = call(code, "?after=$after", null)
+    suspend fun fetch(code: String, after: String, api: String = API): JSONObject = call(api, code, "?after=$after", null)
 
-    suspend fun send(code: String, type: String, payload: JSONObject) {
+    suspend fun send(code: String, type: String, payload: JSONObject, api: String = API) {
         val body = JSONObject().put("type", type).put("payload", payload).put("request_id", UUID.randomUUID().toString())
-        call(code, "", body)
+        call(api, code, "", body)
     }
 }

@@ -13,7 +13,8 @@ data class Shop(
     val deviceId: String,
     val token: String,
     val cursor: String = "0",
-    val notify: Boolean = true
+    val notify: Boolean = true,
+    val server: String = Relay.API
 )
 
 object Store {
@@ -32,7 +33,8 @@ object Store {
                 Shop(
                     id = o.getString("id"), name = o.getString("name"), mcode = o.getString("mcode"),
                     deviceId = o.getString("deviceId"), token = o.getString("token"),
-                    cursor = o.optString("cursor", "0"), notify = o.optBoolean("notify", true)
+                    cursor = o.optString("cursor", "0"), notify = o.optBoolean("notify", true),
+                    server = o.optString("server", Relay.API).ifBlank { Relay.API }
                 )
             )
         }
@@ -44,7 +46,7 @@ object Store {
         for (s in list) {
             arr.put(
                 JSONObject().put("id", s.id).put("name", s.name).put("mcode", s.mcode).put("deviceId", s.deviceId)
-                    .put("token", s.token).put("cursor", s.cursor).put("notify", s.notify)
+                    .put("token", s.token).put("cursor", s.cursor).put("notify", s.notify).put("server", s.server)
             )
         }
         prefs.edit().putString("shops", arr.toString()).apply()

@@ -107,7 +107,7 @@ object Hub {
             while (isActive) {
                 val shop = shop(id) ?: return@launch
                 try {
-                    val data = Relay.fetch(shop.mcode, shop.cursor)
+                    val data = Relay.fetch(shop.mcode, shop.cursor, shop.server)
                     setOnline(id, true)
                     val msgs = data.optJSONArray("messages") ?: JSONArray()
                     var cursor = shop.cursor
@@ -161,7 +161,7 @@ object Hub {
         pending[rid] = waiter
         try {
             args.put("from", "mobile").put("device_id", shop.deviceId).put("token", shop.token).put("rid", rid)
-            Relay.send(shop.mcode, type, args)
+            Relay.send(shop.mcode, type, args, shop.server)
             val reply = withTimeoutOrNull(25000L) { waiter.await() }
                 ?: throw RemoteError("لا يوجد رد من الكمبيوتر. تأكد أن برنامج الكاشير مفتوح ومتصل بالإنترنت.")
             if (!reply.optBoolean("ok")) throw RemoteError(reply.optString("error", "حدث خطأ"))
@@ -181,13 +181,13 @@ object Hub {
      * PIN-only pairing: searches the directory channel for the offer the computer made for this PIN, opens it
      * (that gives the shop's private phone code) and connects. Nothing but the PIN is typed.
      */
-    suspend fun pairByPin(pin: String, deviceName: String): Shop {
+    suspend fun pairByPin(pin: String, deviceName: String, api: String = Relay.API): Shop {
         if (DirConfig.MCODE.isBlank()) throw RemoteError("هذا الإصدار من التطبيق غير مهيأ للبحث التلقائي. استخدم الإدخال اليدوي.")
         val deadline = System.currentTimeMillis() + 90000L
         var cursor = "0"
         while (System.currentTimeMillis() < deadline) {
             try {
-                val data = Relay.fetch(DirConfig.MCODE, cursor)
+                val data = Relay.fetch(DirConfig.MCODE, cursor, api)
                 val msgs = data.optJSONArray("messages") ?: JSONArray()
                 for (i in 0 until msgs.length()) {
                     val m = msgs.getJSONObject(i)
@@ -205,7 +205,7 @@ object Hub {
                             Base64.decode(p.getString("tag"), Base64.DEFAULT)
                         )
                     } ?: continue
-                    return pair(offer.mcode, pin, deviceName)
+                    return pair(offer.mcode, pin, deviceName, api)
                 }
             } catch (e: RemoteError) {
                 throw e
@@ -222,13 +222,13 @@ object Hub {
     }
 
     /** Pairs this phone with a computer using its connection code and the PIN shown on the computer. */
-    suspend fun pair(mcode: String, pin: String, deviceName: String): Shop {
+    suspend fun pair(mcode: String, pin: String, deviceName: String, api: String = Relay.API): Shop {
         val deviceId = UUID.randomUUID().toString()
         val rid = UUID.randomUUID().toString()
         val payload = JSONObject().put("from", "mobile").put("device_id", deviceId).put("device_name", deviceName)
             .put("pin", pin).put("rid", rid)
         try {
-            Relay.send(mcode, "pair.request", payload)
+            Relay.send(mcode, "pair.request", payload, api)
         } catch (e: RevokedException) {
             throw RemoteError("رمز الاتصال غير صحيح")
         } catch (e: CancellationException) {
@@ -240,7 +240,7 @@ object Hub {
         var cursor = "0"
         while (System.currentTimeMillis() < deadline) {
             try {
-                val data = Relay.fetch(mcode, cursor)
+                val data = Relay.fetch(mcode, cursor, api)
                 val msgs = data.optJSONArray("messages") ?: JSONArray()
                 for (i in 0 until msgs.length()) {
                     val m = msgs.getJSONObject(i)
@@ -251,7 +251,7 @@ object Hub {
                         val d = p.getJSONObject("data")
                         return Shop(
                             id = UUID.randomUUID().toString(), name = d.optString("shop_name", "مخبز الخير"),
-                            mcode = mcode, deviceId = deviceId, token = d.getString("token"), cursor = cursor
+                            mcode = mcode, deviceId = deviceId, token = d.getString("token"), cursor = cursor, server = api
                         )
                     }
                 }

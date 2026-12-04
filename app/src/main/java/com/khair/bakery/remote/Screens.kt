@@ -38,6 +38,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
@@ -704,6 +705,8 @@ fun AddComputerScreen(onDone: () -> Unit) {
     var code by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("هاتفي") }
+    var customServer by remember { mutableStateOf(false) }
+    var serverUrl by remember { mutableStateOf("https://") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -713,6 +716,18 @@ fun AddComputerScreen(onDone: () -> Unit) {
             "على الكمبيوتر اضغط  Ctrl + Alt + P  ثم «إنشاء رمز جديد»، واكتب الرقم هنا فقط. سيبحث التطبيق عن الكمبيوتر ويتصل تلقائيًا.",
             fontSize = 14.sp, color = Color.DarkGray
         )
+        Text("الخدمة", fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !customServer, onClick = { customServer = false }, enabled = !busy, label = { Text("الخدمة الافتراضية") })
+            FilterChip(selected = customServer, onClick = { customServer = true }, enabled = !busy, label = { Text("رابط سيرفر مخصص") })
+        }
+        if (customServer) {
+            OutlinedTextField(
+                value = serverUrl, onValueChange = { serverUrl = it.trim() }, label = { Text("رابط السيرفر (https://...)") },
+                singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                modifier = Modifier.fillMaxWidth(), enabled = !busy
+            )
+        }
         if (manual) {
             OutlinedTextField(
                 value = code, onValueChange = { code = it.trim() }, label = { Text("رمز الاتصال (يبدأ بـ m_)") },
@@ -742,11 +757,16 @@ fun AddComputerScreen(onDone: () -> Unit) {
                 error = if (manual) "تأكد من الرمز (يبدأ بـ m_) والرقم واسم الهاتف" else "اكتب الرقم المكوّن من 8 أرقام"
                 return@Pill
             }
+            val api = if (customServer) serverUrl.trim() else Relay.API
+            if (customServer && !(api.startsWith("https://") && api.length > 10)) {
+                error = "اكتب رابط السيرفر كاملًا ويبدأ بـ https://"
+                return@Pill
+            }
             error = null
             busy = true
             scope.launch {
                 try {
-                    val shop = if (manual) Hub.pair(code, pin, name.trim()) else Hub.pairByPin(pin, name.trim())
+                    val shop = if (manual) Hub.pair(code, pin, name.trim(), api) else Hub.pairByPin(pin, name.trim(), api)
                     Hub.addShop(shop)
                     Toast.makeText(ctx, "تم ربط «${shop.name}»", Toast.LENGTH_LONG).show()
                     code = ""
