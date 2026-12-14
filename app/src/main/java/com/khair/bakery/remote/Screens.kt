@@ -97,9 +97,9 @@ sealed class Screen {
 }
 
 /** Lets the open page survive turning the phone, dark mode, the app going to the background... */
-val ScreenSaver = androidx.compose.runtime.saveable.Saver<androidx.compose.runtime.MutableState<Screen>, String>(
-    save = { st ->
-        when (val v = st.value) {
+val ScreenSaver = androidx.compose.runtime.saveable.Saver<Screen, String>(
+    save = { v ->
+        when (v) {
             is Screen.Shops -> "shops"; is Screen.AddComputer -> "add"; is Screen.Me -> "me"
             is Screen.Home -> "home|${v.shopId}"; is Screen.Pay -> "pay|${v.shopId}|${v.method}"
             is Screen.ZReport -> "z|${v.shopId}"; is Screen.Shifts -> "shifts|${v.shopId}"
@@ -109,7 +109,7 @@ val ScreenSaver = androidx.compose.runtime.saveable.Saver<androidx.compose.runti
     },
     restore = { str ->
         val p = str.split("|")
-        mutableStateOf(
+        (
             when (p[0]) {
                 "add" -> Screen.AddComputer; "me" -> Screen.Me
                 "home" -> Screen.Home(p[1]); "pay" -> Screen.Pay(p[1], p[2])
