@@ -55,6 +55,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
@@ -76,8 +77,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 
-val GreenBtn = Color(0xFF22B14C)
-val RedBtn = Color(0xFFED1C24)
+val GreenBtn: Color get() = Look.cash        // colours chosen in the Admin Panel
+val RedBtn: Color get() = Look.card
 val Ink: Color get() = Look.ink           // button colour, chosen in the Admin Panel
 val Orange = Color(0xFFC25E00)
 const val MOBILE_NOTE = "(تم الدفع عن طريق تطبيق الهاتف)"
@@ -94,6 +95,32 @@ sealed class Screen {
     data class EditCats(val shopId: String) : Screen()
     data class ZImage(val shopId: String, val id: String) : Screen()
 }
+
+/** Lets the open page survive turning the phone, dark mode, the app going to the background... */
+val ScreenSaver = androidx.compose.runtime.saveable.Saver<androidx.compose.runtime.MutableState<Screen>, String>(
+    save = { st ->
+        when (val v = st.value) {
+            is Screen.Shops -> "shops"; is Screen.AddComputer -> "add"; is Screen.Me -> "me"
+            is Screen.Home -> "home|${v.shopId}"; is Screen.Pay -> "pay|${v.shopId}|${v.method}"
+            is Screen.ZReport -> "z|${v.shopId}"; is Screen.Shifts -> "shifts|${v.shopId}"
+            is Screen.Archive -> "archive|${v.shopId}"; is Screen.EditCats -> "edit|${v.shopId}"
+            is Screen.ZImage -> "zimage|${v.shopId}|${v.id}"
+        }
+    },
+    restore = { str ->
+        val p = str.split("|")
+        mutableStateOf(
+            when (p[0]) {
+                "add" -> Screen.AddComputer; "me" -> Screen.Me
+                "home" -> Screen.Home(p[1]); "pay" -> Screen.Pay(p[1], p[2])
+                "z" -> Screen.ZReport(p[1]); "shifts" -> Screen.Shifts(p[1])
+                "archive" -> Screen.Archive(p[1]); "edit" -> Screen.EditCats(p[1])
+                "zimage" -> Screen.ZImage(p[1], p.getOrElse(2) { "" })
+                else -> Screen.Shops
+            }
+        )
+    }
+)
 
 sealed class LoadState<out T> {
     object Loading : LoadState<Nothing>()
@@ -127,7 +154,7 @@ fun WelcomeScreen(onDone: () -> Unit) {
     val cfg = Look.cfg
     val shape = frameShape(cfg.welcomeShape)
     Column(
-        Modifier.fillMaxSize().background(Color.White),
+        Modifier.fillMaxSize().background(Look.bg),
         Arrangement.Center,
         Alignment.CenterHorizontally
     ) {
@@ -148,7 +175,7 @@ fun WelcomeScreen(onDone: () -> Unit) {
 @Composable
 fun MainShell(openRequest: MutableState<Pair<String, String>?>) {
     val shops by Hub.shops.collectAsState()
-    var screen by remember { mutableStateOf<Screen>(Screen.Shops) }
+    var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Shops) }
     val bill = remember { mutableStateMapOf<String, Int>() }
 
     val req = openRequest.value
@@ -179,9 +206,9 @@ fun MainShell(openRequest: MutableState<Pair<String, String>?>) {
     BackHandler(enabled = screen !is Screen.Shops && screen !is Screen.Me && screen !is Screen.AddComputer) { goBack() }
 
     Scaffold(
-        containerColor = Color.White,
+        containerColor = Look.bg,
         bottomBar = {
-            NavigationBar(containerColor = Color.White) {
+            NavigationBar(containerColor = Look.bg) {
                 NavigationBarItem(
                     selected = screen is Screen.Me, onClick = { screen = Screen.Me },
                     icon = { Text("👤", fontSize = 22.sp) }, label = { Text(T("أنا")) }
@@ -798,11 +825,11 @@ fun MeScreen(shops: List<Shop>) {
         horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(16.dp))
         Box(Modifier.size(110.dp).background(Ink, CircleShape), contentAlignment = Alignment.Center) {
-            Text(Look.cfg.profileName.trim().take(1), color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.Bold)
+            Text(Look.cfg.profileName.trim().take(1).ifBlank { "👤" }, color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(14.dp))
         // the profile name + line under it are set in the Admin Panel (default: شادي عبد اللطيف)
-        Text(Look.cfg.profileName, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        if (Look.cfg.profileName.isNotBlank()) Text(Look.cfg.profileName, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         if (Look.cfg.profileTitle.isNotBlank()) Text(T(Look.cfg.profileTitle), fontSize = 15.sp, color = Color.Gray)
         Spacer(Modifier.height(20.dp))
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFF1F1F1))) {
@@ -821,6 +848,6 @@ fun MeScreen(shops: List<Shop>) {
             }
         }
         Spacer(Modifier.height(24.dp))
-        Text(T("مخبز الخير — التحكم عن بعد (الإصدار 1.0)"), fontSize = 12.sp, color = Color.Gray)
+        Text(Look.cfg.appName.trim(), fontSize = 12.sp, color = Color.Gray)
     }
 }

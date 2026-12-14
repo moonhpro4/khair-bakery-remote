@@ -15,12 +15,17 @@ import kotlin.math.sin
 
 /** How the app looks - set on the computer in the Admin Panel («تطبيق الهاتف») and sent with "config.get". */
 data class PhoneCfg(
-    val welcomeText: String = "أهلاً بك في مخبز الخير",
+    val appName: String = "apk_app",
+    val welcomeText: String = "أهلاً بك",
     val welcomeShape: String = "square",
-    val profileName: String = "شادي عبد اللطيف",
-    val profileTitle: String = "مدير المحلات",
+    val profileName: String = "",
+    val profileTitle: String = "",
     val color: Long = 0xFF1E1E1E,
+    val bgColor: Long = 0xFFFFFFFF,
+    val cashColor: Long = 0xFF22B14C,
+    val cardColor: Long = 0xFFED1C24,
     val lang: String = "ar",
+    val service: String = "",
     val showCash: Boolean = true,
     val showCard: Boolean = true,
     val showArchive: Boolean = true,
@@ -30,37 +35,49 @@ data class PhoneCfg(
     val showEdit: Boolean = true,
 ) {
     companion object {
-        fun from(o: JSONObject): PhoneCfg {
-            val d = PhoneCfg()
-            val c = try {
-                0xFF000000 or java.lang.Long.parseLong(o.optString("color", "#1E1E1E").removePrefix("#").takeLast(6), 16)
-            } catch (e: Exception) { d.color }
-            return PhoneCfg(
-                welcomeText = o.optString("welcome_text", d.welcomeText).ifBlank { d.welcomeText },
-                welcomeShape = o.optString("welcome_shape", d.welcomeShape),
-                profileName = o.optString("profile_name", d.profileName).ifBlank { d.profileName },
-                profileTitle = o.optString("profile_title", d.profileTitle),
-                color = c,
-                lang = if (o.optString("lang") == "en") "en" else "ar",
-                showCash = o.optBoolean("show_cash", true),
-                showCard = o.optBoolean("show_card", true),
-                showArchive = o.optBoolean("show_archive", true),
-                showZReport = o.optBoolean("show_zreport", true),
-                showShifts = o.optBoolean("show_shifts", true),
-                showZImage = o.optBoolean("show_zimage", true),
-                showEdit = o.optBoolean("show_edit", true),
-            )
-        }
+        private fun col(o: JSONObject, key: String, def: Long): Long = try {
+            val v = o.optString(key, "")
+            if (v.isBlank()) def else 0xFF000000 or java.lang.Long.parseLong(v.removePrefix("#").takeLast(6), 16)
+        } catch (e: Exception) { def }
+
+        /** Values from [o]; anything missing keeps the value from [d]. */
+        fun from(o: JSONObject, d: PhoneCfg = PhoneCfg()): PhoneCfg = PhoneCfg(
+            appName = o.optString("app_name", d.appName).ifBlank { d.appName },
+            welcomeText = o.optString("welcome_text", d.welcomeText).ifBlank { d.welcomeText },
+            welcomeShape = o.optString("welcome_shape", d.welcomeShape),
+            profileName = o.optString("profile_name", d.profileName),
+            profileTitle = o.optString("profile_title", d.profileTitle),
+            color = col(o, "color", d.color),
+            bgColor = col(o, "bg_color", d.bgColor),
+            cashColor = col(o, "cash_color", d.cashColor),
+            cardColor = col(o, "card_color", d.cardColor),
+            lang = if (o.has("lang")) (if (o.optString("lang") == "en") "en" else "ar") else d.lang,
+            service = o.optString("service", d.service).trim(),
+            showCash = o.optBoolean("show_cash", d.showCash),
+            showCard = o.optBoolean("show_card", d.showCard),
+            showArchive = o.optBoolean("show_archive", d.showArchive),
+            showZReport = o.optBoolean("show_zreport", d.showZReport),
+            showShifts = o.optBoolean("show_shifts", d.showShifts),
+            showZImage = o.optBoolean("show_zimage", d.showZImage),
+            showEdit = o.optBoolean("show_edit", d.showEdit),
+        )
     }
 }
 
 object Look {
     var cfg by mutableStateOf(PhoneCfg())
+    /** The look baked into this APK by the Admin Panel (assets/brand.json); a blank template has none. */
+    var brand = PhoneCfg()
+        private set
     private var raw = ""
 
     fun init(ctx: Context) {
+        brand = try {
+            PhoneCfg.from(JSONObject(ctx.assets.open("brand.json").bufferedReader(Charsets.UTF_8).use { it.readText() }))
+        } catch (e: Exception) { PhoneCfg() }
+        cfg = brand
         raw = ctx.getSharedPreferences("khair", Context.MODE_PRIVATE).getString("look", "") ?: ""
-        if (raw.isNotBlank()) cfg = try { PhoneCfg.from(JSONObject(raw)) } catch (e: Exception) { PhoneCfg() }
+        if (raw.isNotBlank()) cfg = try { PhoneCfg.from(JSONObject(raw), brand) } catch (e: Exception) { brand }
     }
 
     /** Called with the "config" the computer sends; saved so the next start already looks right. */
@@ -69,11 +86,14 @@ object Look {
         val s = o.toString()
         if (s == raw) return
         raw = s
-        cfg = PhoneCfg.from(o)
+        cfg = PhoneCfg.from(o, brand)
         ctx.getSharedPreferences("khair", Context.MODE_PRIVATE).edit().putString("look", s).apply()
     }
 
     val ink: Color get() = Color(cfg.color)
+    val bg: Color get() = Color(cfg.bgColor)
+    val cash: Color get() = Color(cfg.cashColor)
+    val card: Color get() = Color(cfg.cardColor)
     val en: Boolean get() = cfg.lang == "en"
 }
 

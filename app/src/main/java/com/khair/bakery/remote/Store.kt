@@ -34,7 +34,7 @@ object Store {
                     id = o.getString("id"), name = o.getString("name"), mcode = o.getString("mcode"),
                     deviceId = o.getString("deviceId"), token = o.getString("token"),
                     cursor = o.optString("cursor", "0"), notify = o.optBoolean("notify", true),
-                    server = o.optString("server", Relay.API).ifBlank { Relay.API }
+                    server = o.optString("server", Relay.API).ifBlank { Relay.API }.let { if (it in Relay.OLD_APIS) Relay.API else it }
                 )
             )
         }

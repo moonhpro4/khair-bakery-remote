@@ -40,11 +40,37 @@ jobs:
           git commit -q -m "build log"
           git push -f origin build-log
           exit 1
-      - name: Publish the APK as a release
+      - name: Check that the Admin Panel's apk maker gives a valid, installable APK
+        run: |
+          pip install -q cryptography
+          python3 - <<'PY'
+          from cryptography import x509
+          from cryptography.x509.oid import NameOID
+          from cryptography.hazmat.primitives import hashes, serialization
+          from cryptography.hazmat.primitives.asymmetric import rsa
+          import datetime, json, base64
+          k = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+          n = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "test")])
+          c = (x509.CertificateBuilder().subject_name(n).issuer_name(n).public_key(k.public_key())
+               .serial_number(1).not_valid_before(datetime.datetime(2026, 1, 1))
+               .not_valid_after(datetime.datetime(2060, 1, 1)).sign(k, hashes.SHA256()))
+          p = k.private_numbers()
+          json.dump({"n": hex(p.public_numbers.n), "e": 65537, "d": hex(p.d),
+                     "cert": base64.b64encode(c.public_bytes(serialization.Encoding.DER)).decode(),
+                     "spki": base64.b64encode(k.public_key().public_bytes(serialization.Encoding.DER,
+                             serialization.PublicFormat.SubjectPublicKeyInfo)).decode()}, open("/tmp/k.json", "w"))
+          PY
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          python3 tools/apk_builder.py app/build/outputs/apk/debug/app-debug.apk /tmp/apk_app.apk /tmp/k.json app/src/main/res/drawable-nodpi/logo.jpg
+          $BT/apksigner verify --verbose --min-sdk-version 26 /tmp/apk_app.apk
+          $BT/aapt2 dump badging /tmp/apk_app.apk | grep -E "application-label|package:"
+          unzip -p /tmp/apk_app.apk assets/brand.json; echo
+          $BT/zipalign -c -P 16 -v 4 /tmp/apk_app.apk | tail -2 || $BT/zipalign -c -v 4 /tmp/apk_app.apk | tail -2
+      - name: Publish the blank template as a release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk khair-bakery-remote.apk
-          gh release create "v${{ github.run_number }}" khair-bakery-remote.apk \
-            --title "مخبز الخير - التحكم عن بعد (v${{ github.run_number }})" \
-            --notes "ملف APK جاهز للتثبيت على أندرويد."
+          cp app/build/outputs/apk/debug/app-debug.apk apk_app_template.apk
+          gh release create "v${{ github.run_number }}" apk_app_template.apk \
+            --title "apk_app template (v${{ github.run_number }})" \
+            --notes "Blank template. Customize it in the Admin Panel, which makes apk_app.apk."

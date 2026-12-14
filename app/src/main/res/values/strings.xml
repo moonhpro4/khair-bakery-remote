@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">مخبز الخير</string>
+    <!-- 64-character placeholder: the Admin Panel writes the real app name over it when it makes apk_app -->
+    <string name="app_name">APPNAME_PLACEHOLDER_0123456789012345678901234567890123456789012</string>
 </resources>
