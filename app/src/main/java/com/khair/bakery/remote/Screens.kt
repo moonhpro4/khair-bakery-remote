@@ -78,7 +78,7 @@ import java.util.Locale
 
 val GreenBtn = Color(0xFF22B14C)
 val RedBtn = Color(0xFFED1C24)
-val Ink = Color(0xFF000000)
+val Ink: Color get() = Look.ink           // button colour, chosen in the Admin Panel
 val Orange = Color(0xFFC25E00)
 const val MOBILE_NOTE = "(تم الدفع عن طريق تطبيق الهاتف)"
 
@@ -102,7 +102,7 @@ sealed class LoadState<out T> {
 }
 
 fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
-fun money(x: Double): String = String.format(Locale.US, "%.2f", x) + " د.إ"
+fun money(x: Double): String = String.format(Locale.US, "%.2f", x) + T(" د.إ")
 fun hhmm(t: String): String = if (t.length >= 16) t.substring(11, 16) else t
 
 // ============================================================================ root + navigation
@@ -122,20 +122,24 @@ fun WelcomeScreen(onDone: () -> Unit) {
         delay(1200)
         onDone()
     }
-    // the classic square rainbow: the frame cycles through every colour, then settles on the bakery red
+    // the rainbow frame (shape chosen in the Admin Panel): cycles through every colour, then settles on the bakery red
     val frame = if (spin.value >= 1f) Color(0xFFD62828) else Color.hsv((spin.value * 1080f) % 360f, 0.9f, 1f)
+    val cfg = Look.cfg
+    val shape = frameShape(cfg.welcomeShape)
     Column(
         Modifier.fillMaxSize().background(Color.White),
         Arrangement.Center,
         Alignment.CenterHorizontally
     ) {
-        Box(Modifier.size(230.dp).border(10.dp, frame), contentAlignment = Alignment.Center) {
-            Image(painterResource(R.drawable.logo), null, Modifier.size(190.dp))
+        Box(Modifier.size(230.dp).background(Color.White, shape).border(10.dp, frame, shape), contentAlignment = Alignment.Center) {
+            Image(painterResource(R.drawable.logo), null,
+                Modifier.size((230 * logoScale(cfg.welcomeShape)).dp)
+                    .padding(top = if (cfg.welcomeShape == "triangle") 60.dp else 0.dp))
         }
         Spacer(Modifier.height(28.dp))
         Text(
-            "أهلاً بك في مخبز الخير",
-            fontSize = 28.sp, fontWeight = FontWeight.Bold,
+            T(cfg.welcomeText),
+            fontSize = 28.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
             modifier = Modifier.alpha(fade.value)
         )
     }
@@ -180,16 +184,16 @@ fun MainShell(openRequest: MutableState<Pair<String, String>?>) {
             NavigationBar(containerColor = Color.White) {
                 NavigationBarItem(
                     selected = screen is Screen.Me, onClick = { screen = Screen.Me },
-                    icon = { Text("👤", fontSize = 22.sp) }, label = { Text("أنا") }
+                    icon = { Text("👤", fontSize = 22.sp) }, label = { Text(T("أنا")) }
                 )
                 NavigationBarItem(
                     selected = screen !is Screen.Me && screen !is Screen.AddComputer,
                     onClick = { screen = Screen.Shops },
-                    icon = { Text("🏪", fontSize = 22.sp) }, label = { Text("المحلات") }
+                    icon = { Text("🏪", fontSize = 22.sp) }, label = { Text(T("المحلات")) }
                 )
                 NavigationBarItem(
                     selected = screen is Screen.AddComputer, onClick = { screen = Screen.AddComputer },
-                    icon = { Text("➕", fontSize = 22.sp) }, label = { Text("إضافة كمبيوتر") }
+                    icon = { Text("➕", fontSize = 22.sp) }, label = { Text(T("إضافة كمبيوتر")) }
                 )
             }
         }
@@ -225,13 +229,13 @@ fun MainShell(openRequest: MutableState<Pair<String, String>?>) {
                 )
                 s is Screen.Home -> ShopHome(shop, bill) { screen = it }
                 s is Screen.Pay -> PayScreen(shop, s.method, bill) { bill.clear(); screen = Screen.Home(shop.id) }
-                s is Screen.ZReport -> TitledPage("تقرير اليوم (Z)") {
+                s is Screen.ZReport -> TitledPage(T("تقرير اليوم (Z)")) {
                     Loader(load = { Hub.request(shop, "zreport.get") }) { OrdersView(it) }
                 }
-                s is Screen.Shifts -> TitledPage("الورديات") { ShiftsScreen(shop) }
-                s is Screen.Archive -> TitledPage("التقارير المؤرشفة") { ArchiveScreen(shop) }
-                s is Screen.EditCats -> TitledPage("تعديل أسماء الأصناف") { EditCatsScreen(shop, bill) }
-                s is Screen.ZImage -> TitledPage("التقرير المطبوع") { ZImageScreen(shop, s.id) }
+                s is Screen.Shifts -> TitledPage(T("الورديات")) { ShiftsScreen(shop) }
+                s is Screen.Archive -> TitledPage(T("التقارير المؤرشفة")) { ArchiveScreen(shop) }
+                s is Screen.EditCats -> TitledPage(T("تعديل أسماء الأصناف")) { EditCatsScreen(shop, bill) }
+                s is Screen.ZImage -> TitledPage(T("التقرير المطبوع")) { ZImageScreen(shop, s.id) }
             }
             }
             }
@@ -255,7 +259,7 @@ fun Pill(text: String, modifier: Modifier = Modifier, color: Color = Ink, onClic
 @Composable
 fun BackBar(onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = onBack) { Text("→ رجوع", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+        TextButton(onClick = onBack) { Text(T("→ رجوع"), fontSize = 17.sp, fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -279,7 +283,7 @@ fun <T> Loader(load: suspend () -> T, content: @Composable (T) -> Unit) {
         state = try {
             LoadState.Ok(load())
         } catch (e: RemoteError) {
-            LoadState.Fail(e.message ?: "حدث خطأ")
+            LoadState.Fail(e.message ?: T("حدث خطأ"))
         }
     }
     when (val s = state) {
@@ -291,10 +295,10 @@ fun <T> Loader(load: suspend () -> T, content: @Composable (T) -> Unit) {
         ) {
             Text(s.msg, textAlign = TextAlign.Center, color = RedBtn, fontSize = 16.sp)
             Spacer(Modifier.height(16.dp))
-            Button(onClick = { tick++ }) { Text("إعادة المحاولة") }
+            Button(onClick = { tick++ }) { Text(T("إعادة المحاولة")) }
         }
         is LoadState.Ok -> Column(Modifier.fillMaxSize()) {
-            OutlinedButton(onClick = { tick++ }, modifier = Modifier.padding(horizontal = 12.dp)) { Text("🔄 تحديث") }
+            OutlinedButton(onClick = { tick++ }, modifier = Modifier.padding(horizontal = 12.dp)) { Text(T("🔄 تحديث")) }
             content(s.data)
         }
     }
@@ -309,11 +313,11 @@ fun ShopsScreen(shops: List<Shop>, onAdd: () -> Unit, onOpen: (String) -> Unit) 
         OutlinedButton(
             onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
             shape = RoundedCornerShape(4.dp), border = BorderStroke(3.dp, Ink)
-        ) { Text("➕   إضافة كمبيوتر", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink) }
+        ) { Text(T("➕   إضافة كمبيوتر"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink) }
         Spacer(Modifier.height(24.dp))
         if (shops.isEmpty()) {
             Text(
-                "لا توجد محلات بعد.\nاضغط «إضافة كمبيوتر» لربط أول محل.",
+                T("لا توجد محلات بعد.\nاضغط «إضافة كمبيوتر» لربط أول محل."),
                 textAlign = TextAlign.Center, fontSize = 17.sp, modifier = Modifier.fillMaxWidth()
             )
         }
@@ -325,19 +329,19 @@ fun ShopsScreen(shops: List<Shop>, onAdd: () -> Unit, onOpen: (String) -> Unit) 
                 Text(shop.name, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
                 Spacer(Modifier.size(12.dp))
                 val up = online[shop.id] == true
-                Text(if (up) "● متصل" else "○ غير متصل", color = if (up) GreenBtn else Color.Gray, fontSize = 13.sp)
+                Text(if (up) T("● متصل") else T("○ غير متصل"), color = if (up) GreenBtn else Color.Gray, fontSize = 13.sp)
             }
-            TextButton(onClick = { askDelete = shop }) { Text("حذف هذا المحل من الهاتف", color = RedBtn, fontSize = 12.sp) }
+            TextButton(onClick = { askDelete = shop }) { Text(T("حذف هذا المحل من الهاتف"), color = RedBtn, fontSize = 12.sp) }
         }
     }
     val d = askDelete
     if (d != null) {
         AlertDialog(
             onDismissRequest = { askDelete = null },
-            title = { Text("حذف المحل") },
-            text = { Text("سيتم فصل هذا الهاتف عن «${d.name}». لا يتأثر الكمبيوتر ولا بياناته.") },
-            confirmButton = { TextButton(onClick = { Hub.removeShop(d.id); askDelete = null }) { Text("حذف") } },
-            dismissButton = { TextButton(onClick = { askDelete = null }) { Text("إلغاء") } }
+            title = { Text(T("حذف المحل")) },
+            text = { Text(T("سيتم فصل هذا الهاتف عن «${d.name}». لا يتأثر الكمبيوتر ولا بياناته.")) },
+            confirmButton = { TextButton(onClick = { Hub.removeShop(d.id); askDelete = null }) { Text(T("حذف")) } },
+            dismissButton = { TextButton(onClick = { askDelete = null }) { Text(T("إلغاء")) } }
         )
     }
 }
@@ -353,47 +357,49 @@ fun ShopHome(shop: Shop, bill: SnapshotStateMap<String, Int>, go: (Screen) -> Un
         try {
             val d = Hub.request(shop, "state.get")
             cats = d.getJSONArray("categories").objects().map { it.getString("name") }
+            Look.apply(ctx, d.optJSONObject("config"))
             err = null
         } catch (e: RemoteError) {
             err = e.message
         }
     }
     fun pay(method: String) {
-        if (bill.isEmpty()) Toast.makeText(ctx, "الفاتورة فارغة، اختر صنفًا أولًا", Toast.LENGTH_SHORT).show()
+        if (bill.isEmpty()) Toast.makeText(ctx, T("الفاتورة فارغة، اختر صنفًا أولًا"), Toast.LENGTH_SHORT).show()
         else go(Screen.Pay(shop.id, method))
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text(shop.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(12.dp))
+        val cfg = Look.cfg
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Pill("💵\nنقدًا", Modifier.weight(1f), GreenBtn) { pay("cash") }
-            Pill("💳\nبطاقة", Modifier.weight(1f), RedBtn) { pay("card") }
-            Pill("عرض التقارير المؤرشفة", Modifier.weight(1.2f)) { go(Screen.Archive(shop.id)) }
+            if (cfg.showCash) Pill(T("💵\nنقدًا"), Modifier.weight(1f), GreenBtn) { pay("cash") }
+            if (cfg.showCard) Pill(T("💳\nبطاقة"), Modifier.weight(1f), RedBtn) { pay("card") }
+            if (cfg.showArchive) Pill(T("عرض التقارير المؤرشفة"), Modifier.weight(1.2f)) { go(Screen.Archive(shop.id)) }
         }
         if (bill.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF6D6))) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "الفاتورة: " + bill.entries.joinToString("، ") { "${it.key} ×${it.value}" },
+                        T("الفاتورة: ") + bill.entries.joinToString(T("، ")) { "${it.key} ×${it.value}" },
                         modifier = Modifier.weight(1f), fontSize = 15.sp
                     )
-                    TextButton(onClick = { bill.clear() }) { Text("مسح") }
+                    TextButton(onClick = { bill.clear() }) { Text(T("مسح")) }
                 }
             }
         }
         Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Pill("عرض تقرير اليوم (Z)", Modifier.weight(1f)) { go(Screen.ZReport(shop.id)) }
-            Pill("عرض الورديات", Modifier.weight(1.3f)) { go(Screen.Shifts(shop.id)) }
+        if (cfg.showZReport || cfg.showShifts) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (cfg.showZReport) Pill(T("عرض تقرير اليوم (Z)"), Modifier.weight(1f)) { go(Screen.ZReport(shop.id)) }
+            if (cfg.showShifts) Pill(T("عرض الورديات"), Modifier.weight(1.3f)) { go(Screen.Shifts(shop.id)) }
         }
         Spacer(Modifier.height(10.dp))
-        Pill("🧾 آخر تقرير مطبوع (نهاية الاستراحة)", Modifier.fillMaxWidth()) { go(Screen.ZImage(shop.id, "")) }
+        if (cfg.showZImage) Pill(T("🧾 آخر تقرير مطبوع (نهاية الاستراحة)"), Modifier.fillMaxWidth()) { go(Screen.ZImage(shop.id, "")) }
         Spacer(Modifier.height(16.dp))
         if (err != null) {
             Text(err ?: "", color = RedBtn, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            TextButton(onClick = { tick++ }) { Text("إعادة المحاولة") }
+            TextButton(onClick = { tick++ }) { Text(T("إعادة المحاولة")) }
         }
         for (row in cats.chunked(2)) {
             Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -405,7 +411,7 @@ fun ShopHome(shop: Shop, bill: SnapshotStateMap<String, Int>, go: (Screen) -> Un
             }
         }
         Spacer(Modifier.height(12.dp))
-        Pill("تعديل أسماء الأصناف وإضافة صنف", Modifier.fillMaxWidth()) { go(Screen.EditCats(shop.id)) }
+        if (cfg.showEdit) Pill(T("تعديل أسماء الأصناف وإضافة صنف"), Modifier.fillMaxWidth()) { go(Screen.EditCats(shop.id)) }
     }
 }
 
@@ -420,13 +426,13 @@ fun PayScreen(shop: Shop, method: String, bill: SnapshotStateMap<String, Int>, o
     val total = names.sumOf { prices[it]?.toDoubleOrNull() ?: 0.0 }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text(
-            if (method == "cash") "الدفع نقدًا 💵" else "الدفع بالبطاقة 💳",
+            if (method == "cash") T("الدفع نقدًا 💵") else T("الدفع بالبطاقة 💳"),
             fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "اكتب سعر كل صنف ثم اضغط دفع. لن تتم الطباعة، تُسجَّل العملية مباشرة في تقرير Z على الكمبيوتر $MOBILE_NOTE",
+            T("اكتب سعر كل صنف ثم اضغط دفع. لن تتم الطباعة، تُسجَّل العملية مباشرة في تقرير Z على الكمبيوتر $MOBILE_NOTE"),
             fontSize = 13.sp, color = Color.DarkGray, textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(14.dp))
@@ -437,23 +443,23 @@ fun PayScreen(shop: Shop, method: String, bill: SnapshotStateMap<String, Int>, o
                 OutlinedTextField(
                     value = prices[name] ?: "",
                     onValueChange = { v -> prices[name] = v.filter { c -> c.isDigit() || c == '.' }.take(9) },
-                    label = { Text("السعر") }, singleLine = true,
+                    label = { Text(T("السعر")) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.weight(1f)
                 )
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("الإجمالي: ${money(total)}", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+        Text(T("الإجمالي: ${money(total)}"), fontSize = 22.sp, fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(14.dp))
         Pill(
-            if (busy) "جاري الحفظ..." else "دفع",
+            if (busy) T("جاري الحفظ...") else T("دفع"),
             Modifier.fillMaxWidth(), if (method == "cash") GreenBtn else RedBtn
         ) {
             if (busy) return@Pill
             if (total <= 0.0) {
-                Toast.makeText(ctx, "اكتب السعر أولًا", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, T("اكتب السعر أولًا"), Toast.LENGTH_SHORT).show()
                 return@Pill
             }
             busy = true
@@ -467,10 +473,10 @@ fun PayScreen(shop: Shop, method: String, bill: SnapshotStateMap<String, Int>, o
                         )
                     }
                     Hub.request(shop, "order.create", JSONObject().put("items", items).put("method", method))
-                    Toast.makeText(ctx, "تم تسجيل العملية في تقرير Z", Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, T("تم تسجيل العملية في تقرير Z"), Toast.LENGTH_LONG).show()
                     onDone()
                 } catch (e: RemoteError) {
-                    Toast.makeText(ctx, e.message ?: "حدث خطأ", Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, e.message ?: T("حدث خطأ"), Toast.LENGTH_LONG).show()
                 } finally {
                     busy = false
                 }
@@ -489,13 +495,13 @@ fun OrdersView(d: JSONObject) {
     ) {
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFF1F1F1))) {
             Column(Modifier.padding(14.dp)) {
-                Text("نقدًا: " + money(d.optDouble("cash_total")), color = GreenBtn, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Text("بطاقة: " + money(d.optDouble("card_total")), color = RedBtn, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Text("الإجمالي: " + money(d.optDouble("total")), fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                Text("عدد العمليات: ${orders.size}", fontSize = 14.sp)
+                Text(T("نقدًا: ") + money(d.optDouble("cash_total")), color = GreenBtn, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(T("بطاقة: ") + money(d.optDouble("card_total")), color = RedBtn, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(T("الإجمالي: ") + money(d.optDouble("total")), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Text(T("عدد العمليات: ${orders.size}"), fontSize = 14.sp)
             }
         }
-        if (orders.isEmpty()) Text("لا توجد عمليات.", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        if (orders.isEmpty()) Text(T("لا توجد عمليات."), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         for (o in orders.reversed()) {
             val cash = o.optString("method") != "card"
             Card(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Color.LightGray),
@@ -504,7 +510,7 @@ fun OrdersView(d: JSONObject) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("#${o.optInt("id")}   ${hhmm(o.optString("time"))}", fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
-                        Text(if (cash) "نقدًا" else "بطاقة", color = if (cash) GreenBtn else RedBtn, fontWeight = FontWeight.Bold)
+                        Text(if (cash) T("نقدًا") else T("بطاقة"), color = if (cash) GreenBtn else RedBtn, fontWeight = FontWeight.Bold)
                     }
                     for (line in o.getJSONArray("items").objects()) {
                         Text("• ${line.optString("name")} ×${line.optInt("qty")}  —  ${money(line.optDouble("price"))}", fontSize = 14.sp)
@@ -526,17 +532,17 @@ fun ShiftsScreen(shop: Shop) {
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (people.isEmpty()) {
                 Text(
-                    "لا يوجد موظفون مضافون، الرجاء إضافة موظفين عن طريق الكمبيوتر",
+                    T("لا يوجد موظفون مضافون، الرجاء إضافة موظفين عن طريق الكمبيوتر"),
                     fontSize = 18.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(24.dp)
                 )
             } else {
-                Text("اليوم: " + d.optString("date"), fontSize = 14.sp, color = Color.Gray)
-                ShiftGroup("لم يبدأوا الوردية", RedBtn, people.filter { it.optString("status") == "absent" }) { "لم يبدأ بعد" }
-                ShiftGroup("بدأوا الوردية (يعملون الآن)", GreenBtn, people.filter { it.optString("status") == "working" }) {
-                    "بدأ الساعة " + it.optString("start")
+                Text(T("اليوم: ") + d.optString("date"), fontSize = 14.sp, color = Color.Gray)
+                ShiftGroup(T("لم يبدأوا الوردية"), RedBtn, people.filter { it.optString("status") == "absent" }) { T("لم يبدأ بعد") }
+                ShiftGroup(T("بدأوا الوردية (يعملون الآن)"), GreenBtn, people.filter { it.optString("status") == "working" }) {
+                    T("بدأ الساعة ") + it.optString("start")
                 }
-                ShiftGroup("أنهوا الوردية", Ink, people.filter { it.optString("status") == "ended" }) {
-                    "من " + it.optString("start") + " إلى " + it.optString("end") +
+                ShiftGroup(T("أنهوا الوردية"), Ink, people.filter { it.optString("status") == "ended" }) {
+                    T("من ") + it.optString("start") + T(" إلى ") + it.optString("end") +
                         (if (it.optString("worked").isNotEmpty()) "  (" + it.optString("worked") + ")" else "")
                 }
             }
@@ -569,7 +575,7 @@ fun ArchiveScreen(shop: Shop) {
             val dates = d.getJSONArray("dates")
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (dates.length() == 0) Text("لا توجد تقارير مؤرشفة بعد.", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                if (dates.length() == 0) Text(T("لا توجد تقارير مؤرشفة بعد."), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                 for (i in 0 until dates.length()) {
                     val day = dates.getString(i)
                     Pill(day, Modifier.fillMaxWidth()) { date = day }
@@ -597,16 +603,16 @@ fun EditCatsScreen(shop: Shop, bill: SnapshotStateMap<String, Int>) {
             val cats = d.getJSONArray("categories").objects()
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("➕ إضافة صنف جديد", Modifier.fillMaxWidth(), GreenBtn) { dialog = Pair(null, "") }
+                Pill(T("➕ إضافة صنف جديد"), Modifier.fillMaxWidth(), GreenBtn) { dialog = Pair(null, "") }
                 for (c in cats) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(c.optString("name"), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        OutlinedButton(onClick = { dialog = Pair(c.optInt("id"), c.optString("name")) }) { Text("✏️ تعديل الاسم") }
+                        OutlinedButton(onClick = { dialog = Pair(c.optInt("id"), c.optString("name")) }) { Text(T("✏️ تعديل الاسم")) }
                         Spacer(Modifier.width(6.dp))
                         OutlinedButton(
                             onClick = { toDelete = Pair(c.optInt("id"), c.optString("name")) },
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = RedBtn)
-                        ) { Text("🗑️ حذف") }
+                        ) { Text(T("🗑️ حذف")) }
                     }
                 }
             }
@@ -616,24 +622,24 @@ fun EditCatsScreen(shop: Shop, bill: SnapshotStateMap<String, Int>) {
     if (del != null) {
         AlertDialog(
             onDismissRequest = { toDelete = null },
-            title = { Text("حذف الصنف") },
-            text = { Text("هل تريد حذف \"${del.second}\" من الكمبيوتر؟ لا يمكن التراجع عن هذا.") },
+            title = { Text(T("حذف الصنف")) },
+            text = { Text(T("هل تريد حذف \"${del.second}\" من الكمبيوتر؟ لا يمكن التراجع عن هذا.")) },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch {
                         try {
                             Hub.request(shop, "category.delete", JSONObject().put("id", del.first).put("name", del.second))
                             bill.remove(del.second)
-                            Toast.makeText(ctx, "تم الحذف من الكمبيوتر", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(ctx, T("تم الحذف من الكمبيوتر"), Toast.LENGTH_SHORT).show()
                             toDelete = null
                             version++
                         } catch (e: RemoteError) {
-                            Toast.makeText(ctx, e.message ?: "حدث خطأ", Toast.LENGTH_LONG).show()
+                            Toast.makeText(ctx, e.message ?: T("حدث خطأ"), Toast.LENGTH_LONG).show()
                         }
                     }
-                }) { Text("حذف", color = RedBtn) }
+                }) { Text(T("حذف"), color = RedBtn) }
             },
-            dismissButton = { TextButton(onClick = { toDelete = null }) { Text("إلغاء") } }
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text(T("إلغاء")) } }
         )
     }
     val dlg = dialog
@@ -641,8 +647,8 @@ fun EditCatsScreen(shop: Shop, bill: SnapshotStateMap<String, Int>) {
         var text by remember(dlg) { mutableStateOf(dlg.second) }
         AlertDialog(
             onDismissRequest = { dialog = null },
-            title = { Text(if (dlg.first == null) "إضافة صنف" else "تعديل الاسم") },
-            text = { OutlinedTextField(value = text, onValueChange = { text = it.take(40) }, singleLine = true, label = { Text("اسم الصنف") }) },
+            title = { Text(if (dlg.first == null) T("إضافة صنف") else T("تعديل الاسم")) },
+            text = { OutlinedTextField(value = text, onValueChange = { text = it.take(40) }, singleLine = true, label = { Text(T("اسم الصنف")) }) },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch {
@@ -651,16 +657,16 @@ fun EditCatsScreen(shop: Shop, bill: SnapshotStateMap<String, Int>) {
                             val id = dlg.first
                             if (id != null) args.put("id", id)
                             Hub.request(shop, if (id == null) "category.add" else "category.rename", args)
-                            Toast.makeText(ctx, "تم الحفظ على الكمبيوتر", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(ctx, T("تم الحفظ على الكمبيوتر"), Toast.LENGTH_SHORT).show()
                             dialog = null
                             version++
                         } catch (e: RemoteError) {
-                            Toast.makeText(ctx, e.message ?: "حدث خطأ", Toast.LENGTH_LONG).show()
+                            Toast.makeText(ctx, e.message ?: T("حدث خطأ"), Toast.LENGTH_LONG).show()
                         }
                     }
-                }) { Text("حفظ") }
+                }) { Text(T("حفظ")) }
             },
-            dismissButton = { TextButton(onClick = { dialog = null }) { Text("إلغاء") } }
+            dismissButton = { TextButton(onClick = { dialog = null }) { Text(T("إلغاء")) } }
         )
     }
 }
@@ -675,7 +681,7 @@ fun ZImageScreen(shop: Shop, id: String) {
     if (bmp == null) {
         Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             Text(
-                "لا يوجد تقرير مطبوع بعد. سيصل هنا تلقائيًا عند إنهاء الاستراحة على الكمبيوتر.",
+                T("لا يوجد تقرير مطبوع بعد. سيصل هنا تلقائيًا عند إنهاء الاستراحة على الكمبيوتر."),
                 textAlign = TextAlign.Center, fontSize = 16.sp
             )
         }
@@ -683,12 +689,12 @@ fun ZImageScreen(shop: Shop, id: String) {
         val screenW = LocalConfiguration.current.screenWidthDp.dp
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { zoom = (zoom + 0.5f).coerceAtMost(3f) }) { Text("➕ تكبير") }
-                OutlinedButton(onClick = { zoom = (zoom - 0.5f).coerceAtLeast(1f) }) { Text("➖ تصغير") }
+                OutlinedButton(onClick = { zoom = (zoom + 0.5f).coerceAtMost(3f) }) { Text(T("➕ تكبير")) }
+                OutlinedButton(onClick = { zoom = (zoom - 0.5f).coerceAtLeast(1f) }) { Text(T("➖ تصغير")) }
             }
             Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())) {
                 Image(
-                    bitmap = bmp, contentDescription = "التقرير المطبوع", contentScale = ContentScale.FillWidth,
+                    bitmap = bmp, contentDescription = T("التقرير المطبوع"), contentScale = ContentScale.FillWidth,
                     modifier = Modifier.width(screenW * zoom)
                 )
             }
@@ -704,62 +710,62 @@ fun AddComputerScreen(onDone: () -> Unit) {
     var manual by remember { mutableStateOf(false) }
     var code by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("هاتفي") }
+    var name by remember { mutableStateOf(T("هاتفي")) }
     var customServer by remember { mutableStateOf(false) }
     var serverUrl by remember { mutableStateOf("https://") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("إضافة كمبيوتر", fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text(T("إضافة كمبيوتر"), fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Text(
-            "على الكمبيوتر اضغط  Ctrl + Alt + P  ثم «إنشاء رمز جديد»، واكتب الرقم هنا فقط. سيبحث التطبيق عن الكمبيوتر ويتصل تلقائيًا.",
+            T("على الكمبيوتر اضغط  Ctrl + Alt + P  ثم «إنشاء رمز جديد»، واكتب الرقم هنا فقط. سيبحث التطبيق عن الكمبيوتر ويتصل تلقائيًا."),
             fontSize = 14.sp, color = Color.DarkGray
         )
-        Text("الخدمة", fontWeight = FontWeight.Bold)
+        Text(T("الخدمة"), fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !customServer, onClick = { customServer = false }, enabled = !busy, label = { Text("الخدمة الافتراضية") })
-            FilterChip(selected = customServer, onClick = { customServer = true }, enabled = !busy, label = { Text("رابط سيرفر مخصص") })
+            FilterChip(selected = !customServer, onClick = { customServer = false }, enabled = !busy, label = { Text(T("الخدمة الافتراضية")) })
+            FilterChip(selected = customServer, onClick = { customServer = true }, enabled = !busy, label = { Text(T("رابط سيرفر مخصص")) })
         }
         if (customServer) {
             OutlinedTextField(
-                value = serverUrl, onValueChange = { serverUrl = it.trim() }, label = { Text("رابط السيرفر (https://...)") },
+                value = serverUrl, onValueChange = { serverUrl = it.trim() }, label = { Text(T("رابط السيرفر (https://...)")) },
                 singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(), enabled = !busy
             )
         }
         if (manual) {
             OutlinedTextField(
-                value = code, onValueChange = { code = it.trim() }, label = { Text("رمز الاتصال (يبدأ بـ m_)") },
+                value = code, onValueChange = { code = it.trim() }, label = { Text(T("رمز الاتصال (يبدأ بـ m_)")) },
                 singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !busy
             )
         }
         OutlinedTextField(
-            value = pin, onValueChange = { pin = it.filter { c -> c.isDigit() }.take(8) }, label = { Text("الرقم (8 أرقام)") },
+            value = pin, onValueChange = { pin = it.filter { c -> c.isDigit() }.take(8) }, label = { Text(T("الرقم (8 أرقام)")) },
             singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(), enabled = !busy
         )
         OutlinedTextField(
-            value = name, onValueChange = { name = it.take(30) }, label = { Text("اسم هذا الهاتف") },
+            value = name, onValueChange = { name = it.take(30) }, label = { Text(T("اسم هذا الهاتف")) },
             singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !busy
         )
         if (busy && !manual) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 3.dp)
-                Text("جاري البحث عن الكمبيوتر…", fontWeight = FontWeight.Bold)
+                Text(T("جاري البحث عن الكمبيوتر…"), fontWeight = FontWeight.Bold)
             }
         }
         if (error != null) Text(error ?: "", color = RedBtn, fontWeight = FontWeight.Bold)
-        Pill(if (busy) (if (manual) "جاري الربط..." else "جاري البحث...") else "ربط", Modifier.fillMaxWidth(), GreenBtn) {
+        Pill(if (busy) (if (manual) T("جاري الربط...") else T("جاري البحث...")) else T("ربط"), Modifier.fillMaxWidth(), GreenBtn) {
             if (busy) return@Pill
             val pinOk = pin.length in 6..8
             if (name.isBlank() || !pinOk || (manual && !code.startsWith("m_"))) {
-                error = if (manual) "تأكد من الرمز (يبدأ بـ m_) والرقم واسم الهاتف" else "اكتب الرقم المكوّن من 8 أرقام"
+                error = if (manual) T("تأكد من الرمز (يبدأ بـ m_) والرقم واسم الهاتف") else T("اكتب الرقم المكوّن من 8 أرقام")
                 return@Pill
             }
             val api = if (customServer) serverUrl.trim() else Relay.API
             if (customServer && !(api.startsWith("https://") && api.length > 10)) {
-                error = "اكتب رابط السيرفر كاملًا ويبدأ بـ https://"
+                error = T("اكتب رابط السيرفر كاملًا ويبدأ بـ https://")
                 return@Pill
             }
             error = null
@@ -768,7 +774,7 @@ fun AddComputerScreen(onDone: () -> Unit) {
                 try {
                     val shop = if (manual) Hub.pair(code, pin, name.trim(), api) else Hub.pairByPin(pin, name.trim(), api)
                     Hub.addShop(shop)
-                    Toast.makeText(ctx, "تم ربط «${shop.name}»", Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, T("تم ربط «${shop.name}»"), Toast.LENGTH_LONG).show()
                     code = ""
                     pin = ""
                     onDone()
@@ -780,7 +786,7 @@ fun AddComputerScreen(onDone: () -> Unit) {
             }
         }
         TextButton(onClick = { manual = !manual; error = null }, enabled = !busy) {
-            Text(if (manual) "← الرجوع إلى الربط التلقائي بالرقم فقط" else "إدخال يدوي (لدي رمز الاتصال m_)")
+            Text(if (manual) T("← الرجوع إلى الربط التلقائي بالرقم فقط") else T("إدخال يدوي (لدي رمز الاتصال m_)"))
         }
     }
 }
@@ -792,21 +798,21 @@ fun MeScreen(shops: List<Shop>) {
         horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(16.dp))
         Box(Modifier.size(110.dp).background(Ink, CircleShape), contentAlignment = Alignment.Center) {
-            Text("ش", color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.Bold)
+            Text(Look.cfg.profileName.trim().take(1), color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(14.dp))
-        // the profile is always this name
-        Text("شادي عبد اللطيف", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text("مدير المحلات", fontSize = 15.sp, color = Color.Gray)
+        // the profile name + line under it are set in the Admin Panel (default: شادي عبد اللطيف)
+        Text(Look.cfg.profileName, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        if (Look.cfg.profileTitle.isNotBlank()) Text(T(Look.cfg.profileTitle), fontSize = 15.sp, color = Color.Gray)
         Spacer(Modifier.height(20.dp))
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFF1F1F1))) {
             Column(Modifier.padding(14.dp)) {
-                Text("عدد المحلات المرتبطة: ${shops.size}", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(T("عدد المحلات المرتبطة: ${shops.size}"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
         Spacer(Modifier.height(14.dp))
         if (shops.isNotEmpty()) {
-            Text("إشعارات الورديات", fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
+            Text(T("إشعارات الورديات"), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
             for (s in shops) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(s.name, fontSize = 16.sp, modifier = Modifier.weight(1f))
@@ -815,6 +821,6 @@ fun MeScreen(shops: List<Shop>) {
             }
         }
         Spacer(Modifier.height(24.dp))
-        Text("مخبز الخير — التحكم عن بعد (الإصدار 1.0)", fontSize = 12.sp, color = Color.Gray)
+        Text(T("مخبز الخير — التحكم عن بعد (الإصدار 1.0)"), fontSize = 12.sp, color = Color.Gray)
     }
 }

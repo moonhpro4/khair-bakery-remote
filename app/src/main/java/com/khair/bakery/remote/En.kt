@@ -1,0 +1,76 @@
+package com.khair.bakery.remote
+
+/** English texts (used when the Admin Panel sets the phone app to English). Arabic -> English. */
+val EN_TEXT: Map<String, String> = mapOf(
+    // screens
+    " إلى " to " to ", " د.إ" to " AED", " من الكمبيوتر؟ لا يمكن التراجع عن هذا." to " from the computer? This can't be undone.",
+    "(تم الدفع عن طريق تطبيق الهاتف)" to "(paid from the phone app)", "أنا" to "Me", "أنهوا الوردية" to "Finished their shift",
+    "أهلاً بك في مخبز الخير" to "Welcome to Khair Bakery", "إدخال يدوي (لدي رمز الاتصال m_)" to "Enter by hand (I have the m_ code)",
+    "إشعارات الورديات" to "Shift notifications", "إضافة صنف" to "Add item", "إضافة كمبيوتر" to "Add computer",
+    "إعادة المحاولة" to "Try again", "إلغاء" to "Cancel", "اسم الصنف" to "Item name", "اسم هذا الهاتف" to "This phone's name",
+    "اكتب الرقم المكوّن من 8 أرقام" to "Type the 8-digit number", "اكتب السعر أولًا" to "Type the price first",
+    "اكتب رابط السيرفر كاملًا ويبدأ بـ https://" to "Type the full server link starting with https://",
+    "اكتب سعر كل صنف ثم اضغط دفع. لن تتم الطباعة، تُسجَّل العملية مباشرة في تقرير Z على الكمبيوتر " to
+        "Type each item's price and press Pay. Nothing is printed, it goes straight into the Z-report on the computer ",
+    "الإجمالي: " to "Total: ", "الاتصال بالمحلات" to "Shop connection", "التقارير المؤرشفة" to "Archived reports",
+    "التقرير المطبوع" to "Printed report", "الخدمة الافتراضية" to "Default service", "الخدمة" to "Service",
+    "الدفع بالبطاقة 💳" to "Pay by card 💳", "الدفع نقدًا 💵" to "Pay cash 💵", "الرقم (8 أرقام)" to "Number (8 digits)",
+    "السعر" to "Price", "الفاتورة فارغة، اختر صنفًا أولًا" to "The bill is empty, pick an item first", "الفاتورة: " to "Bill: ",
+    "المحلات" to "Shops", "الورديات" to "Shifts", "اليوم: " to "Today: ", "بدأ الساعة " to "Started at ",
+    "بدأوا الوردية (يعملون الآن)" to "Started their shift (working now)", "بطاقة" to "Card", "بطاقة: " to "Card: ",
+    "تأكد من الرمز (يبدأ بـ m_) والرقم واسم الهاتف" to "Check the code (starts with m_), the number and the phone name",
+    "تعديل أسماء الأصناف وإضافة صنف" to "Rename items and add an item", "تعديل أسماء الأصناف" to "Rename items",
+    "تعديل الاسم" to "Rename", "تعذر الاتصال بالإنترنت" to "Couldn't connect to the internet", "تعذر الربط" to "Couldn't connect",
+    "تقرير Z" to "Z-report", "تقرير اليوم (Z)" to "Today's report (Z)",
+    "تم إنهاء الاستراحة — اضغط لعرض صورة التقرير المطبوع" to "End of Break done — tap to see the printed report",
+    "تم الحذف من الكمبيوتر" to "Deleted from the computer", "تم الحفظ على الكمبيوتر" to "Saved on the computer",
+    "تم تسجيل العملية في تقرير Z" to "Recorded in the Z-report", "تم ربط «" to "Connected «",
+    "جاري البحث عن الكمبيوتر…" to "Looking for the computer…", "جاري البحث..." to "Searching...", "جاري الحفظ..." to "Saving...",
+    "جاري الربط..." to "Connecting...", "حدث خطأ" to "Something went wrong", "حذف الصنف" to "Delete item", "حذف المحل" to "Remove shop",
+    "حذف هذا المحل من الهاتف" to "Remove this shop from the phone", "حذف" to "Delete", "حفظ" to "Save", "دفع" to "Pay",
+    "رابط السيرفر (https://...)" to "Server link (https://...)", "رابط سيرفر مخصص" to "Custom server link", "ربط" to "Connect",
+    "رمز الاتصال (يبدأ بـ m_)" to "Connection code (starts with m_)", "رمز الاتصال غير صحيح" to "Wrong connection code",
+    "رمز البحث غير صالح. استخدم الإدخال اليدوي." to "Search code not valid. Enter it by hand.",
+    "سيتم فصل هذا الهاتف عن «" to "This phone will be disconnected from «", "». لا يتأثر الكمبيوتر ولا بياناته." to
+        "». The computer and its data are not touched.",
+    "عدد العمليات: " to "Payments: ", "عدد المحلات المرتبطة: " to "Connected shops: ", "عرض التقارير المؤرشفة" to "Archived reports",
+    "عرض الورديات" to "Shifts", "عرض تقرير اليوم (Z)" to "Today's report (Z)",
+    "على الكمبيوتر اضغط  Ctrl + Alt + P  ثم «إنشاء رمز جديد»، واكتب الرقم هنا فقط. سيبحث التطبيق عن الكمبيوتر ويتصل تلقائيًا." to
+        "On the computer press  Ctrl + Alt + P  then «Make a new code», and type the number here. The app finds the computer by itself.",
+    "لا توجد تقارير مؤرشفة بعد." to "No archived reports yet.", "لا توجد عمليات." to "No payments.",
+    "لا توجد محلات بعد.\nاضغط «إضافة كمبيوتر» لربط أول محل." to "No shops yet.\nTap «Add computer» to connect your first shop.",
+    "لا يوجد تقرير مطبوع بعد. سيصل هنا تلقائيًا عند إنهاء الاستراحة على الكمبيوتر." to
+        "No printed report yet. It arrives here by itself at End of Break on the computer.",
+    "لا يوجد رد من الكمبيوتر. تأكد أن البرنامج مفتوح وأن الرمز لم تنتهِ صلاحيته." to
+        "No answer from the computer. Make sure the program is open and the code hasn't expired.",
+    "لا يوجد رد من الكمبيوتر. تأكد أن برنامج الكاشير مفتوح ومتصل بالإنترنت." to
+        "No answer from the computer. Make sure the POS is open and online.",
+    "لا يوجد موظفون مضافون، الرجاء إضافة موظفين عن طريق الكمبيوتر" to "No employees yet, please add them on the computer",
+    "لم يبدأ بعد" to "Not started yet", "لم يبدأوا الوردية" to "Haven't started their shift",
+    "لم يتم العثور على الكمبيوتر. تأكد من الرقم (صالح لدقيقتين) وأن برنامج الكاشير مفتوح ومتصل بالإنترنت." to
+        "Computer not found. Check the number (valid for 2 minutes) and that the POS is open and online.",
+    "متصل بالمحلات ويستقبل الإشعارات" to "Connected to the shops and getting notifications",
+    "مخبز الخير — التحكم عن بعد (الإصدار 1.0)" to "Khair Bakery — remote control (version 1.0)", "مدير المحلات" to "Shops manager",
+    "مسح" to "Clear", "من " to "From ", "نقدًا" to "Cash", "نقدًا: " to "Cash: ", "هاتفي" to "My phone",
+    "هذا الإصدار من التطبيق غير مهيأ للبحث التلقائي. استخدم الإدخال اليدوي." to "This version can't search by itself. Enter the code by hand.",
+    "هل تريد حذف \"" to "Delete \"", "← الرجوع إلى الربط التلقائي بالرقم فقط" to "← Back to connecting with just the number",
+    "→ رجوع" to "← Back", "○ غير متصل" to "○ Offline", "● متصل" to "● Online", "✏️ تعديل الاسم" to "✏️ Rename",
+    "➕   إضافة كمبيوتر" to "➕   Add computer", "➕ إضافة صنف جديد" to "➕ Add a new item", "➕ تكبير" to "➕ Zoom in",
+    "➖ تصغير" to "➖ Zoom out", "💳\nبطاقة" to "💳\nCard", "💵\nنقدًا" to "💵\nCash", "🔄 تحديث" to "🔄 Refresh",
+    "🗑️ حذف" to "🗑️ Delete", "🧾 آخر تقرير مطبوع (نهاية الاستراحة)" to "🧾 Last printed report (End of Break)",
+    // messages that come from the computer
+    "بداية وردية" to "Shift start", "نهاية وردية" to "Shift end", " بدأ الوردية الساعة " to " started the shift at ",
+    " أنهى الوردية الساعة " to " ended the shift at ", " (مدة العمل: " to " (worked: ", " ساعة " to " h ", " دقيقة " to " min ",
+    " ثانية" to " s", "تطبيق الهاتف موقوف من لوحة الإدارة" to "The phone app is turned off on the computer",
+    "انتهت صلاحية الرمز. اضغط «إنشاء رمز جديد» على الكمبيوتر." to "The code expired. Press «Make a new code» on the computer.",
+    "محاولات كثيرة. أنشئ رمزًا جديدًا على الكمبيوتر." to "Too many tries. Make a new code on the computer.",
+    "الرمز غير صحيح" to "Wrong code", "هذه الطريقة موقوفة من لوحة الإدارة" to "This payment method is turned off on the computer",
+    "أدخل سعر كل صنف قبل الدفع" to "Enter a price for every item before paying", "اكتب اسمًا من 1 إلى 40 حرفًا" to "Type a name of 1 to 40 letters",
+    "تعديل الأصناف من الهاتف موقوف من لوحة الإدارة" to "Editing items from the phone is turned off on the computer",
+    "صنف غير موجود" to "Item not found", "غير مسموح" to "Not allowed", "تاريخ غير صحيح" to "Wrong date",
+    "بيانات الفاتورة غير صحيحة" to "Wrong bill data", "رصيد العيش غير كافٍ: تحتاج " to "Not enough bread: needs ",
+    " قطعة والمتبقي " to " pieces and only ", " قطعة فقط. أعد التعبئة من التابلت." to " pieces left. Refill from the tablet.",
+    "هذا الجهاز غير مقترن بالكمبيوتر. اربطه من جديد." to "This phone isn't paired. Connect it again.",
+    "عداد العيش موقوف من لوحة الإدارة" to "The bread counter is turned off on the computer", "أمر غير معروف" to "Unknown command",
+    "حدث خطأ في الجهاز: " to "Something went wrong on the computer: ", "غير مسموح لهذا الجهاز" to "Not allowed for this device",
+)

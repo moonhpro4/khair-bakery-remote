@@ -31,8 +31,8 @@ class MainActivity : ComponentActivity() {
         }
         readIntent(intent)
         setContent {
-            // the whole app is Arabic: right-to-left everywhere
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            // Arabic = right-to-left, English = left-to-right (language chosen in the Admin Panel)
+            CompositionLocalProvider(LocalLayoutDirection provides if (Look.en) LayoutDirection.Ltr else LayoutDirection.Rtl) {
                 MaterialTheme(colorScheme = lightColorScheme()) {
                     KhairRoot(openRequest)
                 }

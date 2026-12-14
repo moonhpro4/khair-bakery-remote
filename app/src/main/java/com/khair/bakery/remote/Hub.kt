@@ -47,10 +47,21 @@ object Hub {
             started = true
             app = ctx.applicationContext
             Store.init(app)
+            Look.init(app)
             shopsFlow.value = Store.load()
         }
         Notifier.ensureChannels(app)
         for (s in shopsFlow.value) startPolling(s.id)
+        refreshLook()
+    }
+
+    /** Asks the first reachable computer how the app should look (Admin Panel → «تطبيق الهاتف»). */
+    fun refreshLook() {
+        scope.launch {
+            for (s in shopsFlow.value) {
+                try { Look.apply(app, request(s, "config.get")); return@launch } catch (e: Exception) { }
+            }
+        }
     }
 
     fun shop(id: String): Shop? = shopsFlow.value.firstOrNull { it.id == id }
@@ -82,6 +93,7 @@ object Hub {
             Store.save(list)
         }
         startPolling(shop.id)
+        refreshLook()
     }
 
     fun removeShop(id: String) {
@@ -142,14 +154,14 @@ object Hub {
                 if (reportId != null && shop.notify) {
                     Notifier.zreport(
                         app, shop,
-                        p.optString("title").ifBlank { "تقرير Z" },
-                        p.optString("text").ifBlank { "تم إنهاء الاستراحة — اضغط لعرض صورة التقرير المطبوع" },
+                        T(p.optString("title").ifBlank { "تقرير Z" }),
+                        T(p.optString("text").ifBlank { "تم إنهاء الاستراحة — اضغط لعرض صورة التقرير المطبوع" }),
                         reportId
                     )
                 }
             }
             "shift.event" -> if (shop.notify) {
-                Notifier.shift(app, shop, p.optString("title"), p.optString("text"))
+                Notifier.shift(app, shop, T(p.optString("title")), T(p.optString("text")))
             }
         }
     }
@@ -163,15 +175,15 @@ object Hub {
             args.put("from", "mobile").put("device_id", shop.deviceId).put("token", shop.token).put("rid", rid)
             Relay.send(shop.mcode, type, args, shop.server)
             val reply = withTimeoutOrNull(25000L) { waiter.await() }
-                ?: throw RemoteError("لا يوجد رد من الكمبيوتر. تأكد أن برنامج الكاشير مفتوح ومتصل بالإنترنت.")
-            if (!reply.optBoolean("ok")) throw RemoteError(reply.optString("error", "حدث خطأ"))
+                ?: throw RemoteError(T("لا يوجد رد من الكمبيوتر. تأكد أن برنامج الكاشير مفتوح ومتصل بالإنترنت."))
+            if (!reply.optBoolean("ok")) throw RemoteError(T(reply.optString("error", "حدث خطأ")))
             return reply.optJSONObject("data") ?: JSONObject()
         } catch (e: RemoteError) {
             throw e
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            throw RemoteError("تعذر الاتصال بالإنترنت")
+            throw RemoteError(T("تعذر الاتصال بالإنترنت"))
         } finally {
             pending.remove(rid)
         }
@@ -182,7 +194,7 @@ object Hub {
      * (that gives the shop's private phone code) and connects. Nothing but the PIN is typed.
      */
     suspend fun pairByPin(pin: String, deviceName: String, api: String = Relay.API): Shop {
-        if (DirConfig.MCODE.isBlank()) throw RemoteError("هذا الإصدار من التطبيق غير مهيأ للبحث التلقائي. استخدم الإدخال اليدوي.")
+        if (DirConfig.MCODE.isBlank()) throw RemoteError(T("هذا الإصدار من التطبيق غير مهيأ للبحث التلقائي. استخدم الإدخال اليدوي."))
         val deadline = System.currentTimeMillis() + 90000L
         var cursor = "0"
         while (System.currentTimeMillis() < deadline) {
@@ -212,13 +224,13 @@ object Hub {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: RevokedException) {
-                throw RemoteError("رمز البحث غير صالح. استخدم الإدخال اليدوي.")
+                throw RemoteError(T("رمز البحث غير صالح. استخدم الإدخال اليدوي."))
             } catch (e: Exception) {
                 // network hiccup: keep searching until the deadline
             }
             delay(1000)
         }
-        throw RemoteError("لم يتم العثور على الكمبيوتر. تأكد من الرقم (صالح لدقيقتين) وأن برنامج الكاشير مفتوح ومتصل بالإنترنت.")
+        throw RemoteError(T("لم يتم العثور على الكمبيوتر. تأكد من الرقم (صالح لدقيقتين) وأن برنامج الكاشير مفتوح ومتصل بالإنترنت."))
     }
 
     /** Pairs this phone with a computer using its connection code and the PIN shown on the computer. */
@@ -230,11 +242,11 @@ object Hub {
         try {
             Relay.send(mcode, "pair.request", payload, api)
         } catch (e: RevokedException) {
-            throw RemoteError("رمز الاتصال غير صحيح")
+            throw RemoteError(T("رمز الاتصال غير صحيح"))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            throw RemoteError("تعذر الاتصال بالإنترنت")
+            throw RemoteError(T("تعذر الاتصال بالإنترنت"))
         }
         val deadline = System.currentTimeMillis() + 40000L
         var cursor = "0"
@@ -247,7 +259,7 @@ object Hub {
                     cursor = m.opt("seq")?.toString() ?: cursor
                     val p = m.optJSONObject("payload") ?: continue
                     if (m.optString("type") == "reply" && p.optString("from") == "desktop" && p.optString("re") == rid) {
-                        if (!p.optBoolean("ok")) throw RemoteError(p.optString("error", "تعذر الربط"))
+                        if (!p.optBoolean("ok")) throw RemoteError(T(p.optString("error", "تعذر الربط")))
                         val d = p.getJSONObject("data")
                         return Shop(
                             id = UUID.randomUUID().toString(), name = d.optString("shop_name", "مخبز الخير"),
@@ -260,12 +272,12 @@ object Hub {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: RevokedException) {
-                throw RemoteError("رمز الاتصال غير صحيح")
+                throw RemoteError(T("رمز الاتصال غير صحيح"))
             } catch (e: Exception) {
                 // network hiccup: try again until the deadline
             }
             delay(700)
         }
-        throw RemoteError("لا يوجد رد من الكمبيوتر. تأكد أن البرنامج مفتوح وأن الرمز لم تنتهِ صلاحيته.")
+        throw RemoteError(T("لا يوجد رد من الكمبيوتر. تأكد أن البرنامج مفتوح وأن الرمز لم تنتهِ صلاحيته."))
     }
 }

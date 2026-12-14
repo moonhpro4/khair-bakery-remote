@@ -35,7 +35,7 @@ object Notifier {
         NotificationCompat.Builder(ctx, CH_SERVICE)
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle("مخبز الخير")
-            .setContentText("متصل بالمحلات ويستقبل الإشعارات")
+            .setContentText(T("متصل بالمحلات ويستقبل الإشعارات"))
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .build()
