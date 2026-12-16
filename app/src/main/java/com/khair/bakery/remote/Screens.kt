@@ -7,6 +7,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -135,8 +136,14 @@ fun hhmm(t: String): String = if (t.length >= 16) t.substring(11, 16) else t
 // ============================================================================ root + navigation
 @Composable
 fun KhairRoot(openRequest: MutableState<Pair<String, String>?>) {
-    var welcome by remember { mutableStateOf(true) }
-    if (welcome) WelcomeScreen { welcome = false } else MainShell(openRequest)
+    var welcome by rememberSaveable { mutableStateOf(Look.cfg.showWelcome) }
+    // text size chosen in the Admin Panel
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale * Look.fontScale)
+    ) {
+        if (welcome) WelcomeScreen { welcome = false } else MainShell(openRequest)
+    }
 }
 
 @Composable
@@ -209,7 +216,7 @@ fun MainShell(openRequest: MutableState<Pair<String, String>?>) {
         containerColor = Look.bg,
         bottomBar = {
             NavigationBar(containerColor = Look.bg) {
-                NavigationBarItem(
+                if (Look.cfg.showMe) NavigationBarItem(
                     selected = screen is Screen.Me, onClick = { screen = Screen.Me },
                     icon = { Text("👤", fontSize = 22.sp) }, label = { Text(T("أنا")) }
                 )
@@ -275,8 +282,8 @@ fun MainShell(openRequest: MutableState<Pair<String, String>?>) {
 fun Pill(text: String, modifier: Modifier = Modifier, color: Color = Ink, onClick: () -> Unit) {
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 68.dp),
-        shape = RoundedCornerShape(26.dp),
+        modifier = modifier.heightIn(min = Look.buttonHeight.dp),
+        shape = Look.buttonShape,
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White)
     ) {
         Text(text, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
@@ -824,11 +831,13 @@ fun MeScreen(shops: List<Shop>) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(16.dp))
-        Box(Modifier.size(110.dp).background(Ink, CircleShape), contentAlignment = Alignment.Center) {
-            Text(Look.cfg.profileName.trim().take(1).ifBlank { "👤" }, color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.Bold)
+        Box(Modifier.size(110.dp).clip(CircleShape).background(Ink, CircleShape), contentAlignment = Alignment.Center) {
+            val pic = Look.profilePic
+            if (pic != null) Image(pic, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+            else Text(Look.cfg.profileName.trim().take(1).ifBlank { "👤" }, color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(14.dp))
-        // the profile name + line under it are set in the Admin Panel (default: شادي عبد اللطيف)
+        // the profile name, picture + line under it are set in the Admin Panel (default: USER)
         if (Look.cfg.profileName.isNotBlank()) Text(Look.cfg.profileName, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         if (Look.cfg.profileTitle.isNotBlank()) Text(T(Look.cfg.profileTitle), fontSize = 15.sp, color = Color.Gray)
         Spacer(Modifier.height(20.dp))

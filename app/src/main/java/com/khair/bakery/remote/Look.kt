@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import org.json.JSONObject
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.asImageBitmap
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -18,7 +20,7 @@ data class PhoneCfg(
     val appName: String = "apk_app",
     val welcomeText: String = "أهلاً بك",
     val welcomeShape: String = "square",
-    val profileName: String = "",
+    val profileName: String = "USER",
     val profileTitle: String = "",
     val color: Long = 0xFF1E1E1E,
     val bgColor: Long = 0xFFFFFFFF,
@@ -33,6 +35,11 @@ data class PhoneCfg(
     val showShifts: Boolean = true,
     val showZImage: Boolean = true,
     val showEdit: Boolean = true,
+    val showWelcome: Boolean = true,
+    val showMe: Boolean = true,
+    val corners: String = "rounded",      // square | rounded | round
+    val textSize: String = "normal",      // small | normal | large
+    val buttonSize: String = "normal",    // compact | normal | big
 ) {
     companion object {
         private fun col(o: JSONObject, key: String, def: Long): Long = try {
@@ -45,7 +52,7 @@ data class PhoneCfg(
             appName = o.optString("app_name", d.appName).ifBlank { d.appName },
             welcomeText = o.optString("welcome_text", d.welcomeText).ifBlank { d.welcomeText },
             welcomeShape = o.optString("welcome_shape", d.welcomeShape),
-            profileName = o.optString("profile_name", d.profileName),
+            profileName = o.optString("profile_name", d.profileName).ifBlank { d.profileName },
             profileTitle = o.optString("profile_title", d.profileTitle),
             color = col(o, "color", d.color),
             bgColor = col(o, "bg_color", d.bgColor),
@@ -60,6 +67,11 @@ data class PhoneCfg(
             showShifts = o.optBoolean("show_shifts", d.showShifts),
             showZImage = o.optBoolean("show_zimage", d.showZImage),
             showEdit = o.optBoolean("show_edit", d.showEdit),
+            showWelcome = o.optBoolean("show_welcome", d.showWelcome),
+            showMe = o.optBoolean("show_me", d.showMe),
+            corners = o.optString("corners", d.corners).ifBlank { d.corners },
+            textSize = o.optString("text_size", d.textSize).ifBlank { d.textSize },
+            buttonSize = o.optString("button_size", d.buttonSize).ifBlank { d.buttonSize },
         )
     }
 }
@@ -70,8 +82,14 @@ object Look {
     var brand = PhoneCfg()
         private set
     private var raw = ""
+    /** Profile picture baked into the APK by the Admin Panel (assets/profile.jpg), or null. */
+    var profilePic: androidx.compose.ui.graphics.ImageBitmap? = null
+        private set
 
     fun init(ctx: Context) {
+        profilePic = try {
+            ctx.assets.open("profile.jpg").use { android.graphics.BitmapFactory.decodeStream(it) }?.asImageBitmap()
+        } catch (e: Exception) { null }
         brand = try {
             PhoneCfg.from(JSONObject(ctx.assets.open("brand.json").bufferedReader(Charsets.UTF_8).use { it.readText() }))
         } catch (e: Exception) { PhoneCfg() }
@@ -95,6 +113,13 @@ object Look {
     val cash: Color get() = Color(cfg.cashColor)
     val card: Color get() = Color(cfg.cardColor)
     val en: Boolean get() = cfg.lang == "en"
+    val fontScale: Float get() = when (cfg.textSize) { "small" -> 0.88f; "large" -> 1.18f; else -> 1f }
+    val buttonHeight: Int get() = when (cfg.buttonSize) { "compact" -> 52; "big" -> 86; else -> 68 }
+    val buttonShape: androidx.compose.ui.graphics.Shape get() = when (cfg.corners) {
+        "square" -> androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+        "round" -> androidx.compose.foundation.shape.RoundedCornerShape(50)
+        else -> androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+    }
 }
 
 private val PHRASES: List<Pair<String, String>> by lazy {
