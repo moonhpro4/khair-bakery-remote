@@ -12,7 +12,7 @@ class RevokedException : Exception("revoked")
 
 /** Talks to the message relay over HTTPS. The phone's own code (m_...) is the bearer token. */
 object Relay {
-    const val API = "https://lockable-bridge-api.lovable.app/api/public/anything"
+    const val API = "https://describe-double-gmt-caps.trycloudflare.com/api/public/anything"
 
     private suspend fun call(api: String, code: String, query: String, body: JSONObject?): JSONObject =
         withContext(Dispatchers.IO) {

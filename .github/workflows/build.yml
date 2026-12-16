@@ -1,7 +1,7 @@
 name: build-apk
 on:
   push:
-    branches: [main]
+    branches: [remote-v6-lite]
   workflow_dispatch:
 permissions:
   contents: write
@@ -45,6 +45,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk khair-bakery-remote.apk
-          gh release create "v${{ github.run_number }}" khair-bakery-remote.apk \
-            --title "مخبز الخير - التحكم عن بعد (v${{ github.run_number }})" \
+          gh release create "v6-lite-${{ github.run_number }}" khair-bakery-remote.apk \
+            --target "$GITHUB_SHA" --latest=false \
+            --title "مخبز الخير - التحكم عن بعد (v6 بدون الورديات والكاميرا)" \
             --notes "ملف APK جاهز للتثبيت على أندرويد."

@@ -151,8 +151,6 @@ fun MainShell(openRequest: MutableState<Pair<String, String>?>) {
     LaunchedEffect(req) {
         if (req != null) {
             screen = when {
-                req.second == "shifts" -> Screen.Shifts(req.first)
-                req.second.startsWith("zimage:") -> Screen.ZImage(req.first, req.second.removePrefix("zimage:"))
                 else -> Screen.Home(req.first)
             }
             openRequest.value = null
@@ -386,10 +384,7 @@ fun ShopHome(shop: Shop, bill: SnapshotStateMap<String, Int>, go: (Screen) -> Un
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Pill("عرض تقرير اليوم (Z)", Modifier.weight(1f)) { go(Screen.ZReport(shop.id)) }
-            Pill("عرض الورديات", Modifier.weight(1.3f)) { go(Screen.Shifts(shop.id)) }
         }
-        Spacer(Modifier.height(10.dp))
-        Pill("🧾 آخر تقرير مطبوع (نهاية الاستراحة)", Modifier.fillMaxWidth()) { go(Screen.ZImage(shop.id, "")) }
         Spacer(Modifier.height(16.dp))
         if (err != null) {
             Text(err ?: "", color = RedBtn, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -805,15 +800,6 @@ fun MeScreen(shops: List<Shop>) {
             }
         }
         Spacer(Modifier.height(14.dp))
-        if (shops.isNotEmpty()) {
-            Text("إشعارات الورديات", fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
-            for (s in shops) {
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(s.name, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                    Switch(checked = s.notify, onCheckedChange = { Hub.setNotify(s.id, it) })
-                }
-            }
-        }
         Spacer(Modifier.height(24.dp))
         Text("مخبز الخير — التحكم عن بعد (الإصدار 1.0)", fontSize = 12.sp, color = Color.Gray)
     }
